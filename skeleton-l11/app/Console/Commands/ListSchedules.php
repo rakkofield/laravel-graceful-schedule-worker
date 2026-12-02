@@ -23,7 +23,7 @@ class ListSchedules extends Command
      *
      * @var string
      */
-    protected $description = 'Print the tasks run by the worker and by schedule:run';
+    protected $description = 'Print the tasks of ClockAwareSchedule (all and due) and of Schedule';
 
     /**
      * Execute the console command.
@@ -32,8 +32,15 @@ class ListSchedules extends Command
      */
     public function handle()
     {
-        foreach ($this->laravel->make(ClockAwareSchedule::class)->events() as $event) {
+        $gracefulSchedule = $this->laravel->make(ClockAwareSchedule::class);
+
+        foreach ($gracefulSchedule->events() as $event) {
             $this->line('graceful: ' . $event->command);
+        }
+
+        // dueEvents() is what the worker reads on each tick
+        foreach ($gracefulSchedule->dueEvents($this->laravel) as $event) {
+            $this->line('graceful-due: ' . $event->command);
         }
 
         foreach ($this->laravel->make(Schedule::class)->events() as $event) {

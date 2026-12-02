@@ -408,4 +408,102 @@ class ClockAwareScheduleTest extends TestCase
         $this->assertCount(1, $dueEvents);
         $this->assertStringContainsString('graceful', $dueEvents[0]->command);
     }
+
+    /**
+     * @testdox CS.30 A second stopAcceptingEvents() keeps leaving out the events added in between
+     */
+    public function testSecondStopAcceptingEventsKeepsLeavingOutEventsAddedInBetween(): void
+    {
+        $clock = new FixedClock(new DateTimeImmutable('2024-01-01 12:00:00'));
+        $schedule = new ClockAwareSchedule($clock, 'local', null, new TimezoneResolver());
+
+        $schedule->exec('echo graceful')->everyMinute();
+        $schedule->stopAcceptingEvents();
+        $schedule->exec('echo added-later')->everyMinute();
+        $schedule->stopAcceptingEvents();
+
+        $events = $schedule->events();
+
+        $this->assertCount(1, $events);
+        $this->assertStringContainsString('graceful', $events[0]->command);
+    }
+
+    /**
+     * @testdox CS.31 Attributes declared before command() are applied to the ClockAwareEvent
+     */
+    public function testAttributesDeclaredBeforeCommandAreApplied(): void
+    {
+        $clock = new FixedClock(new DateTimeImmutable('2024-01-01 12:00:00'));
+        $schedule = new ClockAwareSchedule($clock, 'local', null, new TimezoneResolver());
+
+        $event = $schedule->hourly()->withoutOverlapping(30)->command('stub:command');
+
+        $this->assertSame('0 * * * *', $event->expression);
+        $this->assertTrue($event->withoutOverlapping);
+        $this->assertSame(30, $event->expiresAt);
+        // The pending attributes are used once
+        $this->assertSame('* * * * *', $schedule->exec('echo next')->expression);
+    }
+
+    /**
+     * @testdox CS.32 group() attributes are applied to the ClockAwareEvents in the group
+     */
+    public function testGroupAttributesAreApplied(): void
+    {
+        $clock = new FixedClock(new DateTimeImmutable('2024-01-01 12:00:00'));
+        $schedule = new ClockAwareSchedule($clock, 'local', null, new TimezoneResolver());
+
+        $schedule->hourly()->withoutOverlapping(30)->group(function (ClockAwareSchedule $schedule) {
+            $schedule->command('stub:first');
+            $schedule->exec('echo second');
+        });
+
+        $events = $schedule->events();
+
+        $this->assertCount(2, $events);
+        foreach ($events as $event) {
+            $this->assertInstanceOf(ClockAwareEvent::class, $event);
+            $this->assertSame('0 * * * *', $event->expression);
+            $this->assertTrue($event->withoutOverlapping);
+            $this->assertSame(30, $event->expiresAt);
+        }
+    }
+
+    /**
+     * @testdox CS.33 timeoutAfter() wider than the lock of a group withoutOverlapping() throws InvalidArgumentException
+     */
+    public function testTimeoutAfterWiderThanGroupWithoutOverlappingThrows(): void
+    {
+        $clock = new FixedClock(new DateTimeImmutable('2024-01-01 12:00:00'));
+        $schedule = new ClockAwareSchedule($clock, 'local', null, new TimezoneResolver());
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('timeoutAfter(1800) must be shorter than the withoutOverlapping(30) lock');
+
+        $schedule->everyMinute()->withoutOverlapping(30)->group(function (ClockAwareSchedule $schedule) {
+            $schedule->command('stub:command')->timeoutAfter(1800);
+        });
+    }
+
+    /**
+     * @testdox CS.34 group() withoutOverlapping() passes releaseOnTerminationSignals to the event (Laravel 13.2+)
+     */
+    public function testGroupWithoutOverlappingPassesReleaseOnTerminationSignals(): void
+    {
+        if (!property_exists(\Illuminate\Console\Scheduling\Event::class, 'releaseOnTerminationSignals')) {
+            $this->markTestSkipped('releaseOnTerminationSignals exists on Laravel 13.2+ only.');
+        }
+
+        $clock = new FixedClock(new DateTimeImmutable('2024-01-01 12:00:00'));
+        $schedule = new ClockAwareSchedule($clock, 'local', null, new TimezoneResolver());
+
+        $schedule->everyMinute()->withoutOverlapping(30, false)->group(function (ClockAwareSchedule $schedule) {
+            $schedule->command('stub:command');
+        });
+
+        $event = $schedule->events()[0];
+
+        $this->assertSame(30, $event->expiresAt);
+        $this->assertFalse($event->releaseOnTerminationSignals);
+    }
 }

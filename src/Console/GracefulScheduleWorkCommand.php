@@ -8,6 +8,8 @@ use Illuminate\Console\Command;
 use Illuminate\Contracts\Foundation\Application;
 use RakkoInc\LaravelGracefulScheduleWorker\Orchestrator\ScheduleOrchestratorInterface;
 use RakkoInc\LaravelGracefulScheduleWorker\Scheduling\ClockAwareSchedule;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 
 class GracefulScheduleWorkCommand extends Command
 {
@@ -27,6 +29,31 @@ class GracefulScheduleWorkCommand extends Command
 
     /** @var bool */
     private $running = true;
+
+    /**
+     * {@inheritdoc}
+     *
+     * Overridden to stop with a clear message when ClockAwareSchedule::class is not
+     * registered. Without this, the container would try to build ClockAwareSchedule
+     * for handle() and fail with a BindingResolutionException on $defaultDispatcherType.
+     *
+     * @param InputInterface $input
+     * @param OutputInterface $output
+     * @return int
+     */
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        if (!$this->laravel->bound(ClockAwareSchedule::class)) {
+            $this->error(
+                'ClockAwareSchedule is not registered. Use the UsesClockAwareSchedule trait in the console Kernel. '
+                . 'If the Kernel defines its own bootstrap(), call $this->registerClockAwareSchedule() in it.'
+            );
+
+            return 1;
+        }
+
+        return parent::execute($input, $output);
+    }
 
     /**
      * Execute the console command.

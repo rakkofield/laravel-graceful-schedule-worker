@@ -121,7 +121,7 @@ class LocalDispatcher implements ScheduleDispatcherInterface
             $process->run();
 
             try {
-                $event->callAfterCallbacksWithExitCode($this->container, (int) $process->getExitCode());
+                $event->finish($this->container, (int) $process->getExitCode());
             } catch (\Exception $e) {
                 // afterCallback failures don't affect the dispatch result.
                 // \Error is not caught here; it propagates to the command-level handler.

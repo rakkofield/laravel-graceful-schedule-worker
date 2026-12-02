@@ -394,7 +394,7 @@ class FakeApplication extends Container implements Application
     }
 
     /**
-     * Application contract (Laravel 10+).
+     * Application contract.
      *
      * @return bool
      */
@@ -404,7 +404,7 @@ class FakeApplication extends Container implements Application
     }
 
     /**
-     * Application contract (Laravel 9+).
+     * Application contract.
      *
      * @return null
      */
@@ -414,7 +414,7 @@ class FakeApplication extends Container implements Application
     }
 
     /**
-     * Application contract (Laravel 9+).
+     * Application contract.
      *
      * @param callable|string $callback
      * @return $this

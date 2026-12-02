@@ -4,8 +4,8 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 
-// routes/console.php is loaded by App\Console\Kernel::commands(). withRouting()
-// is not used: Laravel 11.0 fails when it is given only commands.
+// routes/console.php is loaded by App\Console\Kernel::commands(), as README describes
+// for a kernel of your own, so withRouting() is not used.
 $builder = Application::configure(basePath: dirname(__DIR__));
 
 // Used by WithScheduleE2ETest (E2E.17).

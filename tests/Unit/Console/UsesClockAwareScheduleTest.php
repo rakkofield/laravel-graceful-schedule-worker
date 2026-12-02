@@ -248,7 +248,7 @@ class UsesClockAwareScheduleTest extends TestCase
     }
 
     /**
-     * @testdox UCS.12 bootstrap() alone registers ClockAwareSchedule with gracefulSchedule() events (Laravel 11+)
+     * @testdox UCS.12 bootstrap() alone registers ClockAwareSchedule with gracefulSchedule() events
      */
     public function testBootstrapAloneRegistersClockAwareSchedule(): void
     {
@@ -333,10 +333,31 @@ class UsesClockAwareScheduleTest extends TestCase
      */
     public function testTasksAddedByAfterResolvingCallbackAreIgnored(): void
     {
-        // Laravel 13 withSchedule() registers its callback this way. The container
-        // also runs it for ClockAwareSchedule, a subclass of Schedule.
+        // Laravel 13 withSchedule() and packages calling callAfterResolving(Schedule::class)
+        // register their callbacks this way. The container also runs them for
+        // ClockAwareSchedule, a subclass of Schedule.
         $this->container->afterResolving(Schedule::class, function (Schedule $schedule) {
             $schedule->exec('echo with-schedule-task')->everyMinute();
+        });
+
+        $kernel = new FakeKernelWithGradualMigration();
+        $kernel->bootstrap();
+
+        /** @var ClockAwareSchedule $gracefulSchedule */
+        $gracefulSchedule = $this->container->make(ClockAwareSchedule::class);
+
+        $this->assertCount(1, $gracefulSchedule->events());
+        $this->assertSame($kernel->gracefulScheduleEvents, $gracefulSchedule->events());
+    }
+
+    /**
+     * @testdox UCS.19 Tasks added by afterResolving(ClockAwareSchedule::class) are not in ClockAwareSchedule
+     */
+    public function testTasksAddedByAfterResolvingClockAwareScheduleAreIgnored(): void
+    {
+        // The worker's tasks are the ones defined in gracefulSchedule()
+        $this->container->afterResolving(ClockAwareSchedule::class, function (ClockAwareSchedule $schedule) {
+            $schedule->exec('echo added-after-resolving')->everyMinute();
         });
 
         $kernel = new FakeKernelWithGradualMigration();

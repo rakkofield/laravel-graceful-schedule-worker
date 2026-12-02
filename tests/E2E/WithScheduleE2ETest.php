@@ -14,7 +14,11 @@ use Symfony\Component\Process\Process;
  *
  * On Laravel 13, withSchedule() registers its callback with
  * afterResolving(Schedule::class), which the container also runs for
- * ClockAwareSchedule. ClockAwareSchedule ignores the tasks it adds.
+ * ClockAwareSchedule. ClockAwareSchedule ignores the tasks it adds. On Laravel 12,
+ * withSchedule() resolves Schedule::class only, so the check passes without that.
+ *
+ * Checks both events() and dueEvents(), which the worker reads on each tick.
+ * Both tasks run every minute, so they are due whenever the test runs.
  *
  * Runs only on an application with the Laravel 11+ structure (skeleton-l11),
  * because withSchedule() is set up in its bootstrap/app.php.
@@ -24,9 +28,9 @@ use Symfony\Component\Process\Process;
 final class WithScheduleE2ETest extends TestCase
 {
     /**
-     * @testdox E2E.17 A withSchedule() task is in Schedule but not in ClockAwareSchedule
+     * @testdox E2E.17 A withSchedule() task is in Schedule but not in ClockAwareSchedule events() or dueEvents()
      */
-    public function testWithScheduleTaskIsNotRunByWorker(): void
+    public function testWithScheduleTaskIsNotInClockAwareSchedule(): void
     {
         // bootstrap/providers.php exists only in the Laravel 11+ structure
         if (!file_exists(SkeletonPath::get() . '/bootstrap/providers.php')) {
@@ -42,5 +46,7 @@ final class WithScheduleE2ETest extends TestCase
         $this->assertStringContainsString('schedule: echo with-schedule-task', $output);
         $this->assertSame(1, preg_match('/^graceful: .* hello$/m', $output), 'gracefulSchedule() tasks are missing');
         $this->assertStringNotContainsString('graceful: echo with-schedule-task', $output);
+        $this->assertSame(1, preg_match('/^graceful-due: .* hello$/m', $output), 'dueEvents() is empty');
+        $this->assertStringNotContainsString('graceful-due: echo with-schedule-task', $output);
     }
 }

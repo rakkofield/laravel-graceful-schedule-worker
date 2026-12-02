@@ -580,7 +580,7 @@ class LocalDispatcherTest extends TestCase
     }
 
     /**
-     * @testdox LD.24 foreground event calls afterCallbacksWithExitCode
+     * @testdox LD.24 foreground event calls finish()
      */
     public function testForegroundEventCallsAfterCallbacks(): void
     {
@@ -591,8 +591,8 @@ class LocalDispatcherTest extends TestCase
 
         $dispatcher->dispatchEvent($event, $this->dueAt, $this->dueAt);
 
-        $this->assertTrue($event->wasAfterCallbacksWithExitCodeCalled());
-        $this->assertSame(0, $event->getAfterCallbacksExitCode());
+        $this->assertTrue($event->wasFinishCalled());
+        $this->assertSame(0, $event->getFinishExitCode());
     }
 
     /**
@@ -667,8 +667,8 @@ class LocalDispatcherTest extends TestCase
         $result = $dispatcher->dispatchEvent($event, $this->dueAt, $this->dueAt);
 
         $this->assertInstanceOf(StartedLocalDispatchResult::class, $result);
-        $this->assertTrue($event->wasAfterCallbacksWithExitCodeCalled());
-        $this->assertSame(42, $event->getAfterCallbacksExitCode());
+        $this->assertTrue($event->wasFinishCalled());
+        $this->assertSame(42, $event->getFinishExitCode());
     }
 
     /**
@@ -779,8 +779,8 @@ class LocalDispatcherTest extends TestCase
         $dispatcher->cleanup();
 
         // afterCallbacks were run only for the completed process
-        $this->assertTrue($event1->wasAfterCallbacksWithExitCodeCalled());
-        $this->assertFalse($event2->wasAfterCallbacksWithExitCodeCalled());
+        $this->assertTrue($event1->wasFinishCalled());
+        $this->assertFalse($event2->wasFinishCalled());
     }
 
     /**
@@ -828,8 +828,8 @@ class LocalDispatcherTest extends TestCase
         $dispatcher->stopAll();
 
         // afterCallbacks are NOT called for killed processes
-        $this->assertFalse($event1->wasAfterCallbacksWithExitCodeCalled());
-        $this->assertFalse($event2->wasAfterCallbacksWithExitCodeCalled());
+        $this->assertFalse($event1->wasFinishCalled());
+        $this->assertFalse($event2->wasFinishCalled());
     }
 
     /**
@@ -870,8 +870,8 @@ class LocalDispatcherTest extends TestCase
         $dispatcher->cleanup();
 
         // Both afterCallbacks were attempted despite first one throwing
-        $this->assertTrue($event1->wasAfterCallbacksWithExitCodeCalled());
-        $this->assertTrue($event2->wasAfterCallbacksWithExitCodeCalled());
+        $this->assertTrue($event1->wasFinishCalled());
+        $this->assertTrue($event2->wasFinishCalled());
     }
 
     /**

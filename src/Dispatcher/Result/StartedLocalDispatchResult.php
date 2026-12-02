@@ -100,6 +100,6 @@ class StartedLocalDispatchResult extends AbstractDispatchResult implements Start
         }
 
         $exitCode = $this->getExitCode() ?? LocalDispatcher::EXIT_CODE_SIGTERM;
-        $this->event->callAfterCallbacksWithExitCode($container, $exitCode);
+        $this->event->finish($container, $exitCode);
     }
 }

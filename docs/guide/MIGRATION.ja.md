@@ -307,6 +307,15 @@ protected function gracefulSchedule(ClockAwareSchedule $schedule)
 
 技術的には可能ですが、**同じタスクの二重実行が発生するため推奨しません**。切り替えは同時に行ってください。
 
+### Q: パッケージや withSchedule() が足したタスクもワーカーが実行するか？
+
+いいえ。ワーカーが実行するのは `gracefulSchedule()` で定義したタスクだけです。あとからスケジュールに足されたタスクは `schedule:run` に任せ、ワーカーは実行しません。
+
+- `afterResolving(Schedule::class)` で足されたタスク。`callAfterResolving(Schedule::class, ...)` を呼ぶパッケージのタスクや、`bootstrap/app.php` の `withSchedule()` で定義したタスクがこれに当たります。`ClockAwareSchedule` は `Schedule` を継承しているため、コンテナはこれらのコールバックを `ClockAwareSchedule` にも実行します。
+- 組み立てた後の `ClockAwareSchedule` に足されたタスク。`afterResolving(ClockAwareSchedule::class)` や、サービスプロバイダの `make(ClockAwareSchedule::class)->command()` で足したものがこれに当たります。`gracefulSchedule()` に移してください。
+
+> **0.10.0 での変更:** 0.10.0 より前は、Laravel 10〜12 では `afterResolving(Schedule::class)` で足されたタスクも `ClockAwareSchedule` に入り、ワーカーと `schedule:run` の両方が実行していました。`afterResolving(ClockAwareSchedule::class)` で足したタスクは、ワーカーが実行していました。
+
 ### Q: Closure ジョブ（$schedule->call()）はどうなるか？
 
 `$schedule->call(Closure)` は対応していません。Artisan コマンドに変換してください。

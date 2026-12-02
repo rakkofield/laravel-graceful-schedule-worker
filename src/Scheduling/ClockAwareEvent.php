@@ -9,7 +9,6 @@ use Cron\FieldFactory;
 use DateInterval;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\EventMutex;
-use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
 use RakkoInc\LaravelGracefulScheduleWorker\Clock\ClockInterface;
 
@@ -174,7 +173,6 @@ class ClockAwareEvent extends Event
     {
         $this->assertTimeoutFitsLockLifetime($this->taskTimeoutSeconds, $expiresAt);
 
-        // @phpstan-ignore arguments.count (analysed against Laravel 12, which takes only $expiresAt)
         return parent::withoutOverlapping($expiresAt, $releaseOnTerminationSignals);
     }
 
@@ -343,22 +341,6 @@ class ClockAwareEvent extends Event
     public function unlessBetween($startTime, $endTime)
     {
         return $this->skip($this->timeFilter->createInterval($startTime, $endTime));
-    }
-
-    /**
-     * Call after callbacks with exit code.
-     *
-     * Laravel 9+ has no Event::callAfterCallbacksWithExitCode(), so this calls
-     * Event::finish(), which sets the exit code, calls the after callbacks and
-     * releases the withoutOverlapping() mutex.
-     *
-     * @param Container $container
-     * @param int $exitCode
-     * @return void
-     */
-    public function callAfterCallbacksWithExitCode(Container $container, $exitCode)
-    {
-        parent::finish($container, $exitCode);
     }
 
     /**

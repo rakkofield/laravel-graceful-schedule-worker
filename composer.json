@@ -10,7 +10,7 @@
         "illuminate/cache": "^12.0 || ^13.0",
         "symfony/process": "^7.2 || ^8.0",
         "symfony/console": "^7.2 || ^8.0",
-        "dragonmantank/cron-expression": "^3.0",
+        "dragonmantank/cron-expression": "^3.4",
         "psr/log": "^1.0 || ^2.0 || ^3.0",
         "ext-pcntl": "*"
     },

@@ -27,7 +27,7 @@
 | Clock/SystemClockTest | `SC` | 2 |
 | Clock/SleeperTest | `SL` | 4 |
 | Clock/FreezableClockTest | `FC` | 7 |
-| Scheduling/ClockAwareScheduleTest | `CS` | 29 |
+| Scheduling/ClockAwareScheduleTest | `CS` | 34 |
 | Scheduling/ClockAwareEventTest | `CE` | 48 |
 | Scheduling/ProcessCommandBuilderTest | `PCB` | 7 |
 | Scheduling/ClockAwareTimeFilterTest | `TF` | 13 |
@@ -35,8 +35,8 @@
 | Scheduling/ClockAwareEventCompatibilityTest | `CEC` | 29 |
 | Scheduling/ClockAwareScheduleCompatibilityTest | `CSC` | 10 |
 | Console/ExceptionReporterTest | `ER` | 4 |
-| Console/GracefulScheduleWorkCommandTest | `GC` | 5 |
-| Console/UsesClockAwareScheduleTest | `UCS` | 17 |
+| Console/GracefulScheduleWorkCommandTest | `GC` | 6 |
+| Console/UsesClockAwareScheduleTest | `UCS` | 18 |
 | Dispatcher/LocalDispatcherTest | `LD` | 41 |
 | Dispatcher/CompositeDispatcherTest | `CD` | 14 |
 | Dispatcher/TrackingDispatcherTest | `TD` | 20 |

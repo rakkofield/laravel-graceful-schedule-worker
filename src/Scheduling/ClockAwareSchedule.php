@@ -103,6 +103,10 @@ class ClockAwareSchedule extends Schedule
 
         $this->events[] = $event;
 
+        // Apply the attributes declared before the command (e.g. $schedule->hourly()->command())
+        // and those of the enclosing group(), as the parent exec() does.
+        $this->mergePendingAttributes($event);
+
         return $event;
     }
 
@@ -141,18 +145,27 @@ class ClockAwareSchedule extends Schedule
     }
 
     /**
-     * Ignore the events added after this call.
+     * Ignore the events added after the first call.
      *
-     * Called once gracefulSchedule() has defined the schedule. On Laravel 13,
-     * withSchedule() in bootstrap/app.php registers its callback with
-     * afterResolving(Schedule::class), and the container also runs it for this
-     * subclass. Without this, the tasks defined there would also be run by the
-     * worker. They are left to schedule:run, as on Laravel 12.
+     * Called once gracefulSchedule() has defined the schedule. The container runs
+     * afterResolving(Schedule::class) callbacks for this subclass too, so without
+     * this the worker would also run the tasks added there and schedule:run would
+     * run them again. Such callbacks come from withSchedule() in bootstrap/app.php
+     * on Laravel 13, and from packages that call callAfterResolving(Schedule::class)
+     * on Laravel 12 and 13. Tasks added after this call through ClockAwareSchedule
+     * itself (e.g. afterResolving(ClockAwareSchedule::class)) are ignored as well:
+     * define the worker's tasks in gracefulSchedule().
+     *
+     * Later calls do nothing, so the events added in between stay ignored.
      *
      * @return void
      */
     public function stopAcceptingEvents(): void
     {
+        if ($this->acceptedEventCount !== null) {
+            return;
+        }
+
         $this->acceptedEventCount = count($this->events);
     }
 
