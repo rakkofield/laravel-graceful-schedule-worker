@@ -9,7 +9,6 @@ use Cron\FieldFactory;
 use DateInterval;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\EventMutex;
-use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
 use RakkoInc\LaravelGracefulScheduleWorker\Clock\ClockInterface;
 
@@ -161,15 +160,20 @@ class ClockAwareEvent extends Event
      * Overridden only to catch a timeoutAfter() / withoutOverlapping() contradiction
      * regardless of the order the two are chained in.
      *
+     * The signature follows Laravel 13.2+, which added $releaseOnTerminationSignals.
+     * Earlier Laravel versions do not declare it and ignore the extra argument.
+     *
      * @param int $expiresAt Lock lifetime in minutes
+     * @param bool $releaseOnTerminationSignals Laravel 13.2+ only. No effect in the worker:
+     *     Laravel reads it only in Event::run(), which the worker does not call.
      * @return $this
      * @throws InvalidArgumentException If narrower than an already declared timeoutAfter()
      */
-    public function withoutOverlapping($expiresAt = 1440)
+    public function withoutOverlapping($expiresAt = 1440, $releaseOnTerminationSignals = true)
     {
         $this->assertTimeoutFitsLockLifetime($this->taskTimeoutSeconds, $expiresAt);
 
-        return parent::withoutOverlapping($expiresAt);
+        return parent::withoutOverlapping($expiresAt, $releaseOnTerminationSignals);
     }
 
     /**
@@ -337,22 +341,6 @@ class ClockAwareEvent extends Event
     public function unlessBetween($startTime, $endTime)
     {
         return $this->skip($this->timeFilter->createInterval($startTime, $endTime));
-    }
-
-    /**
-     * Call after callbacks with exit code.
-     *
-     * Laravel 9+ has no Event::callAfterCallbacksWithExitCode(), so this calls
-     * Event::finish(), which sets the exit code, calls the after callbacks and
-     * releases the withoutOverlapping() mutex.
-     *
-     * @param Container $container
-     * @param int $exitCode
-     * @return void
-     */
-    public function callAfterCallbacksWithExitCode(Container $container, $exitCode)
-    {
-        parent::finish($container, $exitCode);
     }
 
     /**

@@ -89,8 +89,8 @@ class RunningProcessManagerTest extends TestCase
 
         $manager->cleanup();
 
-        $this->assertTrue($event1->wasAfterCallbacksWithExitCodeCalled());
-        $this->assertFalse($event2->wasAfterCallbacksWithExitCodeCalled());
+        $this->assertTrue($event1->wasFinishCalled());
+        $this->assertFalse($event2->wasFinishCalled());
     }
 
     /**
@@ -148,8 +148,8 @@ class RunningProcessManagerTest extends TestCase
 
         $manager->cleanup();
 
-        $this->assertTrue($event1->wasAfterCallbacksWithExitCodeCalled());
-        $this->assertTrue($event2->wasAfterCallbacksWithExitCodeCalled());
+        $this->assertTrue($event1->wasFinishCalled());
+        $this->assertTrue($event2->wasFinishCalled());
     }
 
     /**
@@ -275,7 +275,7 @@ class RunningProcessManagerTest extends TestCase
 
         $manager->stopAll();
 
-        $this->assertFalse($event->wasAfterCallbacksWithExitCodeCalled());
+        $this->assertFalse($event->wasFinishCalled());
     }
 
     /**
@@ -358,6 +358,6 @@ class RunningProcessManagerTest extends TestCase
 
         $manager->cleanup();
 
-        $this->assertTrue($event->wasAfterCallbacksWithExitCodeCalled());
+        $this->assertTrue($event->wasFinishCalled());
     }
 }

@@ -6,8 +6,10 @@ namespace RakkoInc\LaravelGracefulScheduleWorker\Scheduling;
 
 use DateTimeImmutable;
 use Illuminate\Console\Application;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Container\Container;
+use Illuminate\Support\Collection;
 use RakkoInc\LaravelGracefulScheduleWorker\Clock\ClockInterface;
 use RakkoInc\LaravelGracefulScheduleWorker\Clock\FreezableClock;
 
@@ -24,6 +26,9 @@ class ClockAwareSchedule extends Schedule
 
     /** @var TimezoneResolver */
     private $timezoneResolver;
+
+    /** @var int|null Number of events kept by stopAcceptingEvents(); null until it is called */
+    private $acceptedEventCount;
 
     /**
      * @param ClockInterface $clock
@@ -98,6 +103,10 @@ class ClockAwareSchedule extends Schedule
 
         $this->events[] = $event;
 
+        // Apply the attributes declared before the command (e.g. $schedule->hourly()->command())
+        // and those of the enclosing group(), as the parent exec() does.
+        $this->mergePendingAttributes($event);
+
         return $event;
     }
 
@@ -110,7 +119,54 @@ class ClockAwareSchedule extends Schedule
     {
         /** @var ClockAwareEvent[] $events */
         $events = parent::events();
+
+        if ($this->acceptedEventCount !== null) {
+            $events = array_slice($events, 0, $this->acceptedEventCount);
+        }
+
         return $events;
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * Overridden because the parent reads the events property directly in most
+     * Laravel versions (e.g. 13.0), which would include the events ignored by
+     * stopAcceptingEvents().
+     *
+     * @param \Illuminate\Contracts\Foundation\Application $app
+     * @return Collection<int, ClockAwareEvent>
+     */
+    public function dueEvents($app)
+    {
+        return (new Collection($this->events()))->filter(function (Event $event) use ($app) {
+            return $event->isDue($app);
+        });
+    }
+
+    /**
+     * Ignore the events added after the first call.
+     *
+     * Called once gracefulSchedule() has defined the schedule. The container runs
+     * afterResolving(Schedule::class) callbacks for this subclass too, so without
+     * this the worker would also run the tasks added there and schedule:run would
+     * run them again. Such callbacks come from withSchedule() in bootstrap/app.php
+     * on Laravel 13, and from packages that call callAfterResolving(Schedule::class)
+     * on Laravel 12 and 13. Tasks added after this call through ClockAwareSchedule
+     * itself (e.g. afterResolving(ClockAwareSchedule::class)) are ignored as well:
+     * define the worker's tasks in gracefulSchedule().
+     *
+     * Later calls do nothing, so the events added in between stay ignored.
+     *
+     * @return void
+     */
+    public function stopAcceptingEvents(): void
+    {
+        if ($this->acceptedEventCount !== null) {
+            return;
+        }
+
+        $this->acceptedEventCount = count($this->events);
     }
 
     /**

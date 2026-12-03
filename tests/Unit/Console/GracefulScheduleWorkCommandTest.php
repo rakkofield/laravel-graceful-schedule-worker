@@ -194,4 +194,21 @@ class GracefulScheduleWorkCommandTest extends TestCase
         $this->assertSame(0, $exitCode);
         $this->assertSame(0, $reporter->getReportedCount());
     }
+
+    /**
+     * @testdox GC.6 Fails with a message naming registerClockAwareSchedule() when ClockAwareSchedule is not registered
+     */
+    public function testFailsWithMessageWhenClockAwareScheduleIsNotRegistered(): void
+    {
+        $app = new FakeApplication();
+        $command = new GracefulScheduleWorkCommand();
+        $command->setLaravel($app);
+        $output = new BufferedOutput();
+
+        $exitCode = $command->run(new ArrayInput([]), $output);
+
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString('ClockAwareSchedule is not registered', $output->fetch());
+        $this->assertFalse($app->bound(ClockAwareSchedule::class));
+    }
 }

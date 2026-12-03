@@ -279,9 +279,9 @@ class StartedLocalDispatchResultTest extends TestCase
     }
 
     /**
-     * @testdox SLR.14 runAfterCallbacks calls callAfterCallbacksWithExitCode with process exit code
+     * @testdox SLR.14 runAfterCallbacks calls finish() with process exit code
      */
-    public function testRunAfterCallbacksCallsAfterCallbacksWithExitCode(): void
+    public function testRunAfterCallbacksCallsFinishWithExitCode(): void
     {
         $process = Process::fromShellCommandLine('echo test');
         $process->run();
@@ -300,8 +300,8 @@ class StartedLocalDispatchResultTest extends TestCase
         $container = new Container();
         $result->runAfterCallbacks($container);
 
-        $this->assertTrue($event->wasAfterCallbacksWithExitCodeCalled());
-        $this->assertSame(0, $event->getAfterCallbacksExitCode());
+        $this->assertTrue($event->wasFinishCalled());
+        $this->assertSame(0, $event->getFinishExitCode());
     }
 
     /**
@@ -328,8 +328,8 @@ class StartedLocalDispatchResultTest extends TestCase
         $container = new Container();
         $result->runAfterCallbacks($container);
 
-        $this->assertTrue($event->wasAfterCallbacksWithExitCodeCalled());
-        $this->assertSame(LocalDispatcher::EXIT_CODE_SIGTERM, $event->getAfterCallbacksExitCode());
+        $this->assertTrue($event->wasFinishCalled());
+        $this->assertSame(LocalDispatcher::EXIT_CODE_SIGTERM, $event->getFinishExitCode());
     }
 
     /**

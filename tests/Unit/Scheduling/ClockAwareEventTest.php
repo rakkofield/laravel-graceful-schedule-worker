@@ -896,24 +896,24 @@ class ClockAwareEventTest extends TestCase
     }
 
     /**
-     * @testdox CE.44 callAfterCallbacksWithExitCode releases the withoutOverlapping mutex
+     * @testdox CE.44 finish() releases the withoutOverlapping mutex
      */
-    public function testCallAfterCallbacksWithExitCodeReleasesMutex(): void
+    public function testFinishReleasesMutex(): void
     {
         $event = $this->createEventForTimeout();
         $event->withoutOverlapping();
         $this->assertTrue($this->mutex->create($event));
 
-        $event->callAfterCallbacksWithExitCode(new Container(), 0);
+        $event->finish(new Container(), 0);
 
         $this->assertFalse($this->mutex->exists($event));
         $this->assertSame(0, $event->exitCode);
     }
 
     /**
-     * @testdox CE.45 callAfterCallbacksWithExitCode releases the mutex even when an after callback throws
+     * @testdox CE.45 finish() releases the mutex even when an after callback throws
      */
-    public function testCallAfterCallbacksWithExitCodeReleasesMutexWhenCallbackThrows(): void
+    public function testFinishReleasesMutexWhenCallbackThrows(): void
     {
         $event = $this->createEventForTimeout();
         $event->withoutOverlapping()->after(function () {
@@ -922,7 +922,7 @@ class ClockAwareEventTest extends TestCase
         $this->assertTrue($this->mutex->create($event));
 
         try {
-            $event->callAfterCallbacksWithExitCode(new Container(), 1);
+            $event->finish(new Container(), 1);
             $this->fail('The exception from the after callback should propagate');
         } catch (RuntimeException $e) {
             $this->assertSame('after callback failed', $e->getMessage());

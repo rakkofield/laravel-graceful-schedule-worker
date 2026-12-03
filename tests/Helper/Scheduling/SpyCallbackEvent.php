@@ -26,12 +26,12 @@ class SpyCallbackEvent extends ClockAwareEvent
     /**
      * @var bool
      */
-    private $afterCallbacksWithExitCodeCalled = false;
+    private $finishCalled = false;
 
     /**
      * @var int|null
      */
-    private $afterCallbacksExitCode = null;
+    private $finishExitCode = null;
 
     /**
      * @var \Throwable|null
@@ -83,16 +83,16 @@ class SpyCallbackEvent extends ClockAwareEvent
      * @param int $exitCode
      * @return void
      */
-    public function callAfterCallbacksWithExitCode(Container $container, $exitCode)
+    public function finish(Container $container, $exitCode)
     {
-        $this->afterCallbacksWithExitCodeCalled = true;
-        $this->afterCallbacksExitCode = (int) $exitCode;
+        $this->finishCalled = true;
+        $this->finishExitCode = (int) $exitCode;
 
         if ($this->afterExceptionToThrow !== null) {
             throw $this->afterExceptionToThrow;
         }
 
-        parent::callAfterCallbacksWithExitCode($container, $exitCode);
+        parent::finish($container, $exitCode);
     }
 
     /**
@@ -124,7 +124,7 @@ class SpyCallbackEvent extends ClockAwareEvent
     }
 
     /**
-     * Set an exception to throw when callAfterCallbacksWithExitCode is called.
+     * Set an exception to throw when finish() is called.
      *
      * @param \Throwable $e
      * @return self
@@ -138,17 +138,17 @@ class SpyCallbackEvent extends ClockAwareEvent
     /**
      * @return bool
      */
-    public function wasAfterCallbacksWithExitCodeCalled(): bool
+    public function wasFinishCalled(): bool
     {
-        return $this->afterCallbacksWithExitCodeCalled;
+        return $this->finishCalled;
     }
 
     /**
      * @return int|null
      */
-    public function getAfterCallbacksExitCode(): ?int
+    public function getFinishExitCode(): ?int
     {
-        return $this->afterCallbacksExitCode;
+        return $this->finishExitCode;
     }
 
     /**
@@ -160,8 +160,8 @@ class SpyCallbackEvent extends ClockAwareEvent
     {
         $this->beforeCallbacksCalled = false;
         $this->afterCallbacksCalled = false;
-        $this->afterCallbacksWithExitCodeCalled = false;
-        $this->afterCallbacksExitCode = null;
+        $this->finishCalled = false;
+        $this->finishExitCode = null;
         $this->exceptionToThrow = null;
         $this->afterExceptionToThrow = null;
     }

@@ -690,7 +690,7 @@ sequenceDiagram
 
 **重要なポイント**:
 
-1. **型安全性**: `UsesClockAwareSchedule` trait が `defineConsoleSchedule()` を自動オーバーライドし `ClockAwareSchedule` を登録。`gracefulSchedule(ClockAwareSchedule $schedule)` メソッドにより完全な型ヒントで IDE 補完と静的解析が効く
+1. **型安全性**: `UsesClockAwareSchedule` trait がカーネルの `bootstrap()` をオーバーライドし `ClockAwareSchedule` を登録。`gracefulSchedule(ClockAwareSchedule $schedule)` メソッドにより完全な型ヒントで IDE 補完と静的解析が効く
 2. **テスタビリティ**: `ClockInterface` により時刻を固定でき、決定論的なテストが可能
 3. **拡張性**: Dispatcher パターンにより、新しい実行方法（例: Kubernetes Job）を簡単に追加可能
 4. **信頼性**: ExecutionTracker により At-least-once セマンティックを実現し、取りこぼしを防止
@@ -1098,7 +1098,7 @@ StepFunctionsDispatcher 用の結果クラスです。新規開始時は `Starte
 
 **重要なポイント**:
 - 利用側は `Kernel.php` で `UsesClockAwareSchedule` trait を使用し、`gracefulSchedule(ClockAwareSchedule $schedule)` を実装する
-- trait が `defineConsoleSchedule()` をオーバーライドし `ClockAwareSchedule` を `Schedule` シングルトンとして自動登録する
+- trait がカーネルの `bootstrap()` をオーバーライドし、`ClockAwareSchedule::class` を `Schedule::class` とは別のシングルトンとして登録する
 - 完全な型ヒントで IDE 補完と静的解析ツールのサポートを維持
 - 後方互換性を保ちながら段階的な移行が可能
 
@@ -1147,18 +1147,18 @@ StepFunctionsDispatcher 用の結果クラスです。新規開始時は `Starte
    +-- それ以外:
          buildCommand()
          Process::run()               <- 同期
-         callAfterCallbacksWithExitCode()
+         finish()
 
 2. RunningProcessManager.cleanup()（毎 tick、バックグラウンドのプロセス）
    +-- 終了したプロセスごとに:
-         callAfterCallbacksWithExitCode() <- after コールバック + ロック解除
+         finish()                     <- after コールバック + ロック解除
 
 3. RunningProcessManager.stopAll()（ワーカー停止時）
    +-- SIGTERM -> 待機 -> SIGKILL
    +-- mutex->forget()                <- after コールバックは実行しない
 ```
 
-`ClockAwareEvent::callAfterCallbacksWithExitCode()` は、対応するすべての Laravel の版で after コールバックの実行とロックの解除を行う。Laravel 9 以降はロックを `Event::run()` / `finish()` の中でしか解除せず、ワーカーはどちらもスケジューラ経由では呼ばないため、このメソッドが `Event::finish()` を呼ぶ。
+ワーカーは `Event::finish()` を自分で呼び、終了コードの設定、after コールバックの実行、ロックの解除を行う。Laravel がロックを解除するのは `Event::run()` / `finish()` の中だけで、ワーカーは `Event::run()` を呼ばないため。
 
 **サポートする Laravel Event 機能**:
 - `before()` / `beforeCallbacks` - 親プロセスで同期実行
@@ -1647,8 +1647,8 @@ REDIS_HOST=your-elasticache-endpoint.cache.amazonaws.com
 | カテゴリ | テスト数 | 検証対象 |
 |---------|---------|---------|
 | Unit/Clock | 13 | SystemClock、Sleeper、FreezableClock |
-| Unit/Scheduling | 113 | ClockAwareEvent、ClockAwareSchedule、ClockAwareTimeFilter、ProcessCommandBuilder、TimezoneResolver、Compatibility |
-| Unit/Console | 26 | GracefulScheduleWorkCommand、ExceptionReporter、UsesClockAwareSchedule |
+| Unit/Scheduling | 118 | ClockAwareEvent、ClockAwareSchedule、ClockAwareTimeFilter、ProcessCommandBuilder、TimezoneResolver、Compatibility |
+| Unit/Console | 28 | GracefulScheduleWorkCommand、ExceptionReporter、UsesClockAwareSchedule |
 | Unit/Dispatcher | 247 | LocalDispatcher、CompositeDispatcher、TrackingDispatcher、StepFunctionsDispatcher、RunningProcessManager、各 DispatchResult、StepFunctions サブクラス |
 | Unit/Orchestrator | 28 | DefaultScheduleOrchestrator |
 | Unit/Tracker | 26 | CacheExecutionTracker、NullExecutionTracker |
@@ -1656,7 +1656,7 @@ REDIS_HOST=your-elasticache-endpoint.cache.amazonaws.com
 | Unit/Logging | 4 | PrefixedLogger |
 | Integration | 46 | Redis 統合、moto 統合、DI 結線、フロー統合、フィルターパス、Schedule 互換 |
 | E2E | 3 | SIGTERM graceful shutdown、バックグラウンドコマンド出力 |
-| **合計** | **556** | |
+| **合計** | **563** | |
 
 ### 統合テスト環境
 
@@ -1697,7 +1697,7 @@ Laravel の `ManagesFrequencies` トレイトには `Carbon::now()` を直接使
 
 ### 基本的な使い方
 
-`UsesClockAwareSchedule` trait を使うと、`defineConsoleSchedule()` のボイラープレートが不要になります。
+`UsesClockAwareSchedule` trait を使うと、`ClockAwareSchedule` を自分で登録する必要がありません。
 `gracefulSchedule(ClockAwareSchedule $schedule)` を実装するだけで完全な型ヒント付きスケジュール定義が可能です。
 
 ```php

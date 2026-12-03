@@ -690,7 +690,7 @@ Organizing the responsibilities and contained objects of each layer.
 
 **Key points**:
 
-1. **Type safety**: The `UsesClockAwareSchedule` trait auto-overrides `defineConsoleSchedule()` to register `ClockAwareSchedule`. The `gracefulSchedule(ClockAwareSchedule $schedule)` method provides full type hints for IDE completion and static analysis
+1. **Type safety**: The `UsesClockAwareSchedule` trait overrides the kernel's `bootstrap()` to register `ClockAwareSchedule`. The `gracefulSchedule(ClockAwareSchedule $schedule)` method provides full type hints for IDE completion and static analysis
 2. **Testability**: `ClockInterface` enables fixing time, allowing deterministic tests
 3. **Extensibility**: The Dispatcher pattern makes it easy to add new execution methods (e.g., Kubernetes Job)
 4. **Reliability**: ExecutionTracker provides at-least-once semantics, preventing missed executions
@@ -1098,7 +1098,7 @@ This section lists the tests for TDD (Test-Driven Development). Each test corres
 
 **Key points**:
 - Users use the `UsesClockAwareSchedule` trait in `Kernel.php` and implement `gracefulSchedule(ClockAwareSchedule $schedule)`
-- The trait overrides `defineConsoleSchedule()` to auto-register `ClockAwareSchedule` as the `Schedule` singleton
+- The trait overrides the kernel's `bootstrap()` to register `ClockAwareSchedule::class` as a singleton, separate from `Schedule::class`
 - Maintains full type hints for IDE completion and static analysis tool support
 - Enables gradual migration while preserving backward compatibility
 
@@ -1147,18 +1147,18 @@ This section lists the tests for TDD (Test-Driven Development). Each test corres
    +-- otherwise:
          buildCommand()
          Process::run()               <- Synchronous
-         callAfterCallbacksWithExitCode()
+         finish()
 
 2. RunningProcessManager.cleanup() (every tick, background processes)
    +-- for each exited process:
-         callAfterCallbacksWithExitCode() <- after callbacks + mutex release
+         finish()                     <- after callbacks + mutex release
 
 3. RunningProcessManager.stopAll() (worker shutdown)
    +-- SIGTERM -> wait -> SIGKILL
    +-- mutex->forget()                <- after callbacks are NOT executed
 ```
 
-`ClockAwareEvent::callAfterCallbacksWithExitCode()` runs the after callbacks and releases the mutex on every supported Laravel version. Laravel 9+ releases the mutex only in `Event::run()` / `finish()`, and the worker calls neither from the scheduler, so the method calls `Event::finish()` itself.
+The worker calls `Event::finish()` itself, which sets the exit code, runs the after callbacks and releases the mutex. Laravel releases the mutex only in `Event::run()` / `finish()`, and the worker does not call `Event::run()`, so it has to call `finish()`.
 
 **Supported Laravel Event features**:
 - `before()` / `beforeCallbacks` - Synchronous execution in parent process
@@ -1647,8 +1647,8 @@ REDIS_HOST=your-elasticache-endpoint.cache.amazonaws.com
 | Category | Test Count | Verification Target |
 |----------|-----------|-------------------|
 | Unit/Clock | 13 | SystemClock, Sleeper, FreezableClock |
-| Unit/Scheduling | 113 | ClockAwareEvent, ClockAwareSchedule, ClockAwareTimeFilter, ProcessCommandBuilder, TimezoneResolver, Compatibility |
-| Unit/Console | 26 | GracefulScheduleWorkCommand, ExceptionReporter, UsesClockAwareSchedule |
+| Unit/Scheduling | 118 | ClockAwareEvent, ClockAwareSchedule, ClockAwareTimeFilter, ProcessCommandBuilder, TimezoneResolver, Compatibility |
+| Unit/Console | 28 | GracefulScheduleWorkCommand, ExceptionReporter, UsesClockAwareSchedule |
 | Unit/Dispatcher | 247 | LocalDispatcher, CompositeDispatcher, TrackingDispatcher, StepFunctionsDispatcher, RunningProcessManager, each DispatchResult, StepFunctions sub-classes |
 | Unit/Orchestrator | 28 | DefaultScheduleOrchestrator |
 | Unit/Tracker | 26 | CacheExecutionTracker, NullExecutionTracker |
@@ -1656,7 +1656,7 @@ REDIS_HOST=your-elasticache-endpoint.cache.amazonaws.com
 | Unit/Logging | 4 | PrefixedLogger |
 | Integration | 46 | Redis integration, moto integration, DI wiring, flow integration, filters pass, schedule compatibility |
 | E2E | 3 | SIGTERM graceful shutdown, background command output |
-| **Total** | **556** | |
+| **Total** | **563** | |
 
 ### Integration Test Environment
 
@@ -1697,7 +1697,7 @@ and in `ClockAwareEvent`, these reference system time without using `ClockInterf
 
 ### Basic Usage
 
-Using the `UsesClockAwareSchedule` trait eliminates the `defineConsoleSchedule()` boilerplate.
+Using the `UsesClockAwareSchedule` trait, you do not register `ClockAwareSchedule` yourself.
 Simply implementing `gracefulSchedule(ClockAwareSchedule $schedule)` provides fully type-hinted schedule definitions.
 
 ```php

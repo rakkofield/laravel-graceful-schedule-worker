@@ -307,6 +307,15 @@ See [Choosing a Migration Method](#choosing-a-migration-method) for details.
 
 Technically possible, but **not recommended as it causes duplicate execution of the same tasks**. Switch them at the same time.
 
+### Q: Does the worker run tasks that packages or withSchedule() add?
+
+No. The worker runs only the tasks defined in `gracefulSchedule()`. Tasks added to the schedule afterwards are left to `schedule:run` and are not run by the worker:
+
+- Tasks added with `afterResolving(Schedule::class)`, such as those of packages that call `callAfterResolving(Schedule::class, ...)` and those defined with `withSchedule()` in `bootstrap/app.php`. The container runs these callbacks for `ClockAwareSchedule` too, because it extends `Schedule`.
+- Tasks added to `ClockAwareSchedule` after it is built, such as with `afterResolving(ClockAwareSchedule::class)` or `make(ClockAwareSchedule::class)->command()` in a service provider. Move them to `gracefulSchedule()`.
+
+> **Changed in 0.10.0:** Before 0.10.0, tasks added with `afterResolving(Schedule::class)` were also put in `ClockAwareSchedule` on Laravel 10–12, so the worker and `schedule:run` both ran them. Tasks added with `afterResolving(ClockAwareSchedule::class)` were run by the worker.
+
 ### Q: What about Closure jobs ($schedule->call())?
 
 `$schedule->call(Closure)` is not supported. Convert them to Artisan commands.
@@ -339,4 +348,4 @@ It is not required, but **strongly recommended**. Without `runInBackground()`, t
 
 - The recovery feature operates with **at-least-once semantics**. Design recovery-target tasks to be idempotent.
 - `ext-pcntl` is required (used for signal handling).
-- PHP 8.1 or later is required.
+- PHP 8.2 or later is required.
