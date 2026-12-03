@@ -5,3 +5,10 @@ parameters:
     phpVersion: 80100
     bootstrapFiles:
         - ../vendor/autoload.php
+    ignoreErrors:
+        # ClockAwareSchedule::exec() checks for Schedule::mergePendingAttributes(), which
+        # exists on later Laravel 11.x and 12 only. The check is always true there.
+        -
+            identifier: function.alreadyNarrowedType
+            path: ../src/Scheduling/ClockAwareSchedule.php
+            reportUnmatched: false
