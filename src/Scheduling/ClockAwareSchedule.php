@@ -98,6 +98,13 @@ class ClockAwareSchedule extends Schedule
 
         $this->events[] = $event;
 
+        // Apply the attributes declared before the command (e.g. $schedule->hourly()->command())
+        // and those of the enclosing group(), as the parent exec() does. Laravel 10 and
+        // early Laravel 11 have neither, so there is nothing to apply there.
+        if (method_exists($this, 'mergePendingAttributes')) {
+            $this->mergePendingAttributes($event);
+        }
+
         return $event;
     }
 

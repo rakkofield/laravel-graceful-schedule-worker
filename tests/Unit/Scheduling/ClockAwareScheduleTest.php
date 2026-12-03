@@ -369,4 +369,74 @@ class ClockAwareScheduleTest extends TestCase
 
         $this->assertSame(['stub:command', '--force', '--count=3'], $event->getRawCommand());
     }
+
+    /**
+     * @testdox CS.31 Attributes declared before command() are applied to the ClockAwareEvent
+     */
+    public function testAttributesDeclaredBeforeCommandAreApplied(): void
+    {
+        $this->skipUnlessScheduleHasPendingAttributes();
+
+        $clock = new FixedClock(new DateTimeImmutable('2024-01-01 12:00:00'));
+        $schedule = new ClockAwareSchedule($clock, 'local', null, new TimezoneResolver());
+
+        $event = $schedule->hourly()->withoutOverlapping(30)->command('stub:command');
+
+        $this->assertSame('0 * * * *', $event->expression);
+        $this->assertTrue($event->withoutOverlapping);
+        $this->assertSame(30, $event->expiresAt);
+        // The pending attributes are used once
+        $this->assertSame('* * * * *', $schedule->exec('echo next')->expression);
+    }
+
+    /**
+     * @testdox CS.32 group() attributes are applied to the ClockAwareEvents in the group
+     */
+    public function testGroupAttributesAreApplied(): void
+    {
+        $this->skipUnlessScheduleHasPendingAttributes();
+
+        $clock = new FixedClock(new DateTimeImmutable('2024-01-01 12:00:00'));
+        $schedule = new ClockAwareSchedule($clock, 'local', null, new TimezoneResolver());
+
+        $schedule->hourly()->withoutOverlapping(30)->group(function (ClockAwareSchedule $schedule) {
+            $schedule->command('stub:first');
+            $schedule->exec('echo second');
+        });
+
+        $events = $schedule->events();
+
+        $this->assertCount(2, $events);
+        foreach ($events as $event) {
+            $this->assertInstanceOf(ClockAwareEvent::class, $event);
+            $this->assertSame('0 * * * *', $event->expression);
+            $this->assertTrue($event->withoutOverlapping);
+            $this->assertSame(30, $event->expiresAt);
+        }
+    }
+
+    /**
+     * @testdox CS.33 timeoutAfter() wider than the lock of a group withoutOverlapping() throws InvalidArgumentException
+     */
+    public function testTimeoutAfterWiderThanGroupWithoutOverlappingThrows(): void
+    {
+        $this->skipUnlessScheduleHasPendingAttributes();
+
+        $clock = new FixedClock(new DateTimeImmutable('2024-01-01 12:00:00'));
+        $schedule = new ClockAwareSchedule($clock, 'local', null, new TimezoneResolver());
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('timeoutAfter(1800) must be shorter than the withoutOverlapping(30) lock');
+
+        $schedule->everyMinute()->withoutOverlapping(30)->group(function (ClockAwareSchedule $schedule) {
+            $schedule->command('stub:command')->timeoutAfter(1800);
+        });
+    }
+
+    private function skipUnlessScheduleHasPendingAttributes(): void
+    {
+        if (!method_exists(\Illuminate\Console\Scheduling\Schedule::class, 'mergePendingAttributes')) {
+            $this->markTestSkipped('Schedule::group() exists on later Laravel 11.x and 12 only.');
+        }
+    }
 }
